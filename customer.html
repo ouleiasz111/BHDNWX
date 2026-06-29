@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="查看您的设备维修进度">
+  <title>维修进度查询</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="customer-page">
+  <div class="customer-container">
+
+    <!-- 头部 -->
+    <div class="customer-header" id="customerHeader">
+      <div class="shop-logo" id="shopLogo">🔧</div>
+      <div class="shop-name" id="shopName">维修店</div>
+      <div class="welcome" id="welcomeMsg">维修进度查询</div>
+    </div>
+
+    <!-- 内容区 -->
+    <div class="customer-content" id="customerContent">
+      <div class="loading-spinner" id="loadingState">
+        <div class="spinner"></div>
+        <p>正在加载维修进度...</p>
+      </div>
+    </div>
+
+    <div class="customer-footer" id="customerFooter" style="display:none">
+      <p id="footerText"></p>
+    </div>
+
+  </div>
+</div>
+
+<script src="js/common.js"></script>
+<script src="js/customer.js"></script>
+</body>
+</html>

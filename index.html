@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>维修管理后台</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- 登录界面 -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-card">
+    <div class="logo">🔧</div>
+    <h1>维修管理后台</h1>
+    <p>请输入管理密码登录</p>
+    <div id="loginError" class="login-error">密码错误，请重试</div>
+    <input type="password" id="pinInput" placeholder="请输入密码" maxlength="10">
+    <button class="btn btn-primary" onclick="doLogin()">登 录</button>
+    <p style="font-size:12px;color:#94a3b8;margin-top:16px">首次使用请修改 config.js 中的密码</p>
+  </div>
+</div>
+
+<!-- 管理后台 -->
+<div id="dashboard" style="display:none">
+  <header class="admin-header">
+    <div class="brand">
+      <span class="logo" id="headerLogo">🔧</span>
+      <span id="headerShopName">维修店管理</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn btn-secondary btn-sm" onclick="exportData()">📤 导出</button>
+      <button class="btn btn-secondary btn-sm" onclick="importData()">📥 导入</button>
+      <button class="btn btn-primary btn-sm" onclick="openNewOrderModal()">+ 新建维修单</button>
+    </div>
+  </header>
+
+  <div class="admin-container">
+    <div class="stats-row">
+      <div class="stat-card"><span class="stat-icon">📋</span><span class="stat-value" id="statTotal">0</span><span class="stat-label">总维修单</span></div>
+      <div class="stat-card"><span class="stat-icon">🔧</span><span class="stat-value" id="statActive">0</span><span class="stat-label">进行中</span></div>
+      <div class="stat-card"><span class="stat-icon">✅</span><span class="stat-value" id="statCompleted">0</span><span class="stat-label">已完成</span></div>
+      <div class="stat-card"><span class="stat-icon">📦</span><span class="stat-value" id="statDelivered">0</span><span class="stat-label">已取件</span></div>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="搜索客户名、设备型号、单号..." oninput="renderOrders()">
+      <select id="statusFilter" onchange="renderOrders()">
+        <option value="">全部状态</option>
+        <option value="received">已接单</option>
+        <option value="diagnosing">检测中</option>
+        <option value="repairing">维修中</option>
+        <option value="testing">测试中</option>
+        <option value="completed">已完成</option>
+        <option value="delivered">已取件</option>
+      </select>
+    </div>
+
+    <div id="orderList"></div>
+  </div>
+</div>
+
+<!-- 新建维修单模态框 -->
+<div class="modal-overlay" id="newOrderModal">
+  <div class="modal">
+    <div class="modal-header"><h2>新建维修单</h2><button class="modal-close" onclick="closeModal('newOrderModal')">×</button></div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>客户姓名 <span class="required">*</span></label><input type="text" id="newCustomerName" placeholder="如：张先生"></div>
+        <div class="form-group"><label>联系电话 <span class="required">*</span></label><input type="tel" id="newCustomerPhone" placeholder="如：13800138000"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>设备类型 <span class="required">*</span></label>
+          <select id="newDeviceCategory"><option value="phone">手机</option><option value="laptop">电脑</option><option value="tablet">平板</option><option value="other">其他</option></select>
+        </div>
+        <div class="form-group"><label>设备型号 <span class="required">*</span></label><input type="text" id="newDeviceModel" placeholder="如：iPhone 14 Pro"></div>
+      </div>
+      <div class="form-group"><label>故障描述 <span class="required">*</span></label><textarea id="newIssue" placeholder="如：屏幕碎裂，触摸失灵"></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label>预计完成时间</label><input type="datetime-local" id="newEstimatedCompletion"></div>
+        <div class="form-group"><label>预计费用（元）</label><input type="number" id="newEstimatedCost" placeholder="如：580" min="0"></div>
+      </div>
+      <div class="form-group"><label>维修技师</label><input type="text" id="newTechnician" placeholder="如：李师傅"></div>
+      <div class="form-group"><label>初始备注</label><textarea id="newNote" placeholder="设备接收时的备注信息..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('newOrderModal')">取消</button>
+      <button class="btn btn-primary" onclick="createOrder()">创建维修单</button>
+    </div>
+  </div>
+</div>
+
+<!-- 订单详情模态框 -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><h2 id="detailTitle">维修单详情</h2><button class="modal-close" onclick="closeModal('detailModal')">×</button></div>
+    <div class="modal-body" id="detailBody"></div>
+  </div>
+</div>
+
+<!-- 分享模态框 -->
+<div class="modal-overlay" id="shareModal">
+  <div class="modal share-modal">
+    <div class="modal-header"><h2>分享维修进度</h2><button class="modal-close" onclick="closeModal('shareModal')">×</button></div>
+    <div class="modal-body">
+      <p style="color:var(--text-muted);font-size:14px;margin-bottom:16px">客户可通过以下链接或二维码查看实时维修进度：</p>
+      <div class="qr-wrapper"><img id="qrImage" src="" alt="二维码"></div>
+      <div class="share-url" id="shareUrl"></div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="copyShareUrl()">复制链接</button>
+      <div class="tip">💡 复制链接后，可通过微信直接发送给客户<br>客户无需安装任何APP，点击链接即可查看维修进度</div>
+      <div class="tip" style="margin-top:8px;color:var(--warning)">⚠️ 每次更新状态后，请重新生成并发送链接给客户</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
